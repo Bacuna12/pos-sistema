@@ -44,6 +44,9 @@ begin
   assert (select despues #>> '{documento,medio}' = 'tarjeta_credito'
           from public.facturas_auditoria where documento_id = v_nequi order by id desc limit 1),
     'auditoría conserva el medio de pago';
+  assert (select count(*) = 1 and bool_and(a.fecha = d.fecha) from public.asientos a
+          join public.documentos d on d.id = a.documento_id
+          where d.id = v_nequi and a.concepto = 'Venta'), 'la corrección conserva la fecha contable';
 
   begin
     perform public.registrar_venta_con_recibido(n, s, 'efectivo',
@@ -74,6 +77,13 @@ begin
       null, gen_random_uuid(), 1190000);
     raise exception 'permitió vender sin stock';
   exception when others then assert sqlerrm like 'Stock insuficiente%', sqlerrm;
+  end;
+
+  assert public.aceptar_invitacion_pendiente() is null, 'un miembro no debe quedar bloqueado';
+  begin
+    perform public.cerrar_caja(id, null) from public.turnos_caja where negocio_id = n;
+    raise exception 'cerró sin efectivo contado';
+  exception when others then assert sqlerrm like 'Indica el efectivo%', sqlerrm;
   end;
 
   select public.cerrar_caja(id, 166300) into dif from public.turnos_caja where negocio_id = n;
