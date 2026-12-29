@@ -3,7 +3,7 @@
 POS multi-negocio con contabilidad por partida doble (Supabase + React + Cloudflare).
 
 ## Puesta en marcha
-1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql` y `007_integridad_pagos_y_cantidades.sql`.
+1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql`, `007_integridad_pagos_y_cantidades.sql` y `008_correcciones_revision.sql`.
 2. En `web/`: copiar `.env.example` a `.env`, llenar la URL y la clave publicable (nunca la `service_role`).
 3. `npm install && npm run dev`
 
@@ -18,6 +18,8 @@ La migración `005_logo_negocio.sql` habilita la carga y eliminación del logo d
 La migración `006_medios_pago_colombia.sql` habilita en el POS pagos con tarjeta débito/crédito, transferencia, Nequi, DaviPlata, PSE y código QR; los registra en la cuenta bancaria y conserva el medio exacto en el comprobante. Aplícala después de las migraciones anteriores. Al cobrar, el sistema abre el comprobante y lanza el diálogo de impresión.
 
 La migración `007_integridad_pagos_y_cantidades.sql` amplía los medios permitidos según tipo de documento, evita el uso accidental de ventas sin registrar el pago recibido y rechaza cantidades o costos con más decimales de los que admite el inventario. Para una base existente que ya ejecutó hasta la 006, aplica únicamente la 007 completa.
+
+La migración `008_correcciones_revision.sql` corrige la edición de ventas, evita que una invitación pendiente bloquee a quien ya tiene negocio, valida el efectivo contado al cerrar caja y permite borrar imágenes reemplazadas. Para una base que ya ejecutó hasta la 007, aplica únicamente la 008.
 
 ## Cloudflare
 Conectar este repositorio en Workers: directorio raíz `web`, compilación `npm run build`,

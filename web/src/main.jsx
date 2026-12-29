@@ -10,6 +10,9 @@ const pesos = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currenc
 const fechaLarga = new Intl.DateTimeFormat('es-CO', { dateStyle: 'full' })
 const horaCorta = (value) => new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' }).format(new Date(value))
 const fechaHora = (value) => new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
+// Mismo redondeo que la base de datos (precio a 2 decimales, cantidad a 3)
+const importe = (precio, cantidad) => Math.round(Math.round(Number(precio || 0) * 100) * Math.round(Number(cantidad || 0) * 1000) / 1000) / 100
+const sumar = (valores) => valores.reduce((s, v) => s + Math.round(v * 100), 0) / 100
 const datos = async (q) => { const { data, error } = await q; if (error) throw error; return data }
 const FILTROS_VENTAS_INICIALES = {
   sucursal: 'todas', cliente: 'todos', estado: 'todos', medio: 'todos',
@@ -216,6 +219,10 @@ function Form({ onEnviar, boton, children, deshabilitado = false }) {
   return <form onSubmit={enviar}>{children}<button disabled={ocupado || deshabilitado}>{boton}</button>{error && <p className="error">{error}</p>}</form>
 }
 const Campo = ({ t, ...p }) => <label>{t}<input required {...p} /></label>
+const TIPOS_FOLLETO = {
+  pdf: 'application/pdf', csv: 'text/csv', zip: 'application/zip', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+}
 const UNIDADES = [
   { grupo: 'Unidades y empaque', opciones: ['unidad', 'pieza', 'docena', 'par', 'caja', 'paquete', 'bolsa', 'bulto', 'saco', 'rollo', 'botella', 'lata'] },
   { grupo: 'Peso', opciones: ['kg', 'g', 'lb', 'ton'] },
@@ -319,8 +326,9 @@ function ModalVenta({ detalle, productos, terceros, ctx, permitirEditar, onClose
     const temporizador = window.setTimeout(() => window.print(), 100)
     return () => window.clearTimeout(temporizador)
   }, [detalle])
-  const total = lineas.reduce((s, l) => s + Number(l.cantidad || 0) * Number(l.precio || 0), 0)
+  const total = sumar(lineas.map((l) => importe(l.precio, l.cantidad)))
   const totalNeto = Number(detalle.documento.total) - Number(detalle.documento.iva || 0)
+  const nombreSucursal = ctx.sucursales.find((s) => s.id === detalle.documento.sucursal_id)?.nombre || ctx.sucursalNombre
   const clienteActual = terceros.find((t) => t.id === detalle.documento.tercero_id)
   const cambiarLinea = (indice, cambio) => setLineas((actuales) => actuales.map((l, i) => i === indice ? { ...l, ...cambio } : l))
   const guardar = async (e) => {
@@ -339,13 +347,13 @@ function ModalVenta({ detalle, productos, terceros, ctx, permitirEditar, onClose
           <LogoComprobante ctx={ctx} />
           <strong>{ctx.nombre}</strong>
           {ctx.nit && <small>NIT: {ctx.nit}</small>}
-          <small>{ctx.sucursalNombre}</small>
+          <small>{nombreSucursal}</small>
         </header>
         <div className="comprobante-aviso">RECIBO DE VENTA POS · NO ES FACTURA ELECTRÓNICA DIAN</div>
         <div className="comprobante-documento"><strong>COMPROBANTE DE VENTA</strong><span>N.º POS-{String(detalle.documento.id).slice(0, 8).toUpperCase()}</span></div>
         <div className="comprobante-detalles">
           <div><span>Fecha</span><strong>{fechaHora(detalle.documento.fecha)}</strong></div>
-          <div><span>Sucursal</span><strong>{ctx.sucursalNombre}</strong></div>
+          <div><span>Sucursal</span><strong>{nombreSucursal}</strong></div>
           <div><span>Cliente</span><strong>{clienteActual?.nombre || 'Cliente final'}</strong></div>
           {clienteActual?.documento && <div><span>NIT / documento</span><strong>{clienteActual.documento}</strong></div>}
           {clienteActual?.telefono && <div><span>Teléfono</span><strong>{clienteActual.telefono}</strong></div>}
@@ -356,7 +364,7 @@ function ModalVenta({ detalle, productos, terceros, ctx, permitirEditar, onClose
             return <div className="comprobante-fila" key={l.id}>
               <span><strong>{l.producto_nombre || producto?.nombre || 'Producto'}</strong><small>{l.producto_codigo || producto?.sku || producto?.codigo || ''}</small></span>
               <span>{Number(l.cantidad)}{l.producto_unidad ? ` ${l.producto_unidad}` : producto?.unidad ? ` ${producto.unidad}` : ''}</span>
-              <span>{pesos(l.valor_unitario)}</span><b>{pesos(Number(l.cantidad) * Number(l.valor_unitario))}</b>
+              <span>{pesos(l.valor_unitario)}</span><b>{pesos(importe(l.valor_unitario, l.cantidad))}</b>
             </div>
           })}
         </div>
@@ -388,7 +396,7 @@ function ModalVenta({ detalle, productos, terceros, ctx, permitirEditar, onClose
               ? actuales.map((l) => l.producto_id === p.id ? { ...l, cantidad: Number(l.cantidad) + 1 } : l)
               : [...actuales, { producto_id: p.id, nombre: p.nombre, cantidad: 1, precio: Number(p.precio) }]
           })
-        }}><option value="">Selecciona del catálogo…</option>{productos.filter((p) => p.activo && p.existencias?.some((x) => x.sucursal_id === ctx.sucursal)).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {pesos(p.precio)}</option>)}</select></label>
+        }}><option value="">Selecciona del catálogo…</option>{productos.filter((p) => p.activo && p.existencias?.some((x) => x.sucursal_id === detalle.documento.sucursal_id)).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {pesos(p.precio)}</option>)}</select></label>
         <div className="venta-edicion-lineas">{lineas.map((l, i) => <div className="venta-edicion-linea" key={`${l.producto_id}-${i}`}>
           <strong>{l.nombre || productos.find((p) => p.id === l.producto_id)?.nombre || 'Producto'}</strong><label>Cantidad<input type="number" min="0.001" step="0.001" required value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: e.target.value })} /></label>
           <label>Precio unitario<input type="number" min="0" step="0.01" required value={l.precio} onChange={(e) => cambiarLinea(i, { precio: e.target.value })} /></label>
@@ -554,7 +562,7 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
   const disponible = (p) => enSucursal(p) && (!p.administra_stock || stock(p) > 0)
   const poner = (id, n) => {
     const producto = d.productos.find((p) => p.id === id)
-    const cantidad = Number(n)
+    const cantidad = Math.round(Number(n) * 1000) / 1000
     if (!producto) return
     if (cantidad > 0 && producto.administra_stock && cantidad > stock(producto)) {
       setMensajePOS(`Solo hay ${stock(producto)} ${producto.unidad || 'unidades'} disponibles de ${producto.nombre}.`)
@@ -564,14 +572,20 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
     setClave(crypto.randomUUID())
     setCarrito((c) => { const s = { ...c, [id]: cantidad }; if (!(cantidad > 0)) delete s[id]; return s })
   }
+  // Mientras se escribe (vacío, "0", "0.") la línea no se borra del carrito
+  const escribirCantidad = (id, texto) => {
+    if (Number(texto) > 0) return poner(id, texto)
+    setClave(crypto.randomUUID())
+    setCarrito((c) => ({ ...c, [id]: texto }))
+  }
   const categorias = ['Todas', ...new Set(d.productos.filter((p) => p.activo && p.categoria).map((p) => p.categoria))]
   const lista = d.productos.filter((p) => p.activo
     && (categoria === 'Todas' || p.categoria === categoria)
     && `${p.codigo} ${p.sku || ''} ${p.nombre} ${p.marca || ''}`.toLowerCase().includes(busca.toLowerCase()))
   const items = Object.entries(carrito).map(([id, n]) => ({ p: d.productos.find((p) => p.id === id), n })).filter(({ p }) => p)
   const cantidadProductos = items.reduce((s, { n }) => s + Number(n), 0)
-  const total = items.reduce((s, { p, n }) => s + p.precio * n, 0)
-  const iva = items.reduce((s, { p, n }) => s + p.precio * n * p.iva_pct / (100 + p.iva_pct), 0)
+  const total = sumar(items.map(({ p, n }) => importe(p.precio, n)))
+  const iva = sumar(items.map(({ p, n }) => Math.round(importe(p.precio, n) * p.iva_pct / (100 + Number(p.iva_pct)) * 100) / 100))
   const subtotal = total - iva
   useEffect(() => { setEfectivoRecibido(total > 0 ? total.toFixed(2) : '') }, [total])
   useEffect(() => {
@@ -603,7 +617,7 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
       && [p.codigo, p.sku].some((valor) => valor?.toLowerCase() === codigo))
     if (!p) { setMensajePOS(`No se encontró el producto con código “${busca.trim()}”.`); return }
     if (!disponible(p)) { setMensajePOS(`${p.nombre} no está disponible en esta sucursal.`); return }
-    poner(p.id, (carrito[p.id] || 0) + 1)
+    poner(p.id, Number(carrito[p.id] || 0) + 1)
     setBusca('')
   }
   const abrirVenta = async (venta, iniciarEdicion = false, imprimir = false) => {
@@ -684,10 +698,10 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
         <div className="pos-linea-info"><strong>{p.nombre}</strong><small>{p.codigo} · {pesos(p.precio)} / {p.unidad || 'unidad'}</small></div>
         <div className="pos-cantidad">
           <button type="button" aria-label={`Restar ${p.nombre}`} onClick={() => poner(p.id, Number(n) - 1)}>−</button>
-          <input aria-label={`Cantidad de ${p.nombre}`} type="number" min="0.001" step="0.001" value={n} onChange={(e) => poner(p.id, Number(e.target.value))} />
+          <input aria-label={`Cantidad de ${p.nombre}`} type="number" min="0.001" step="0.001" value={n} onChange={(e) => escribirCantidad(p.id, e.target.value)} />
           <button type="button" aria-label={`Agregar ${p.nombre}`} disabled={p.administra_stock && Number(n) >= stock(p)} onClick={() => poner(p.id, Number(n) + 1)}>+</button>
         </div>
-        <b className="pos-linea-total">{pesos(p.precio * n)}</b>
+        <b className="pos-linea-total">{pesos(importe(p.precio, n))}</b>
         <button className="pos-quitar" type="button" aria-label={`Quitar ${p.nombre}`} onClick={() => poner(p.id, 0)}>×</button>
       </article>)}
       {items.length > 0 && <div className="pos-totales">
@@ -699,6 +713,7 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
       <Form boton={items.length ? `Cobrar ${pesos(total)}` : 'Selecciona productos para cobrar'} deshabilitado={!items.length || !d.turno} onEnviar={async ({ medio, cliente, recibido }) => {
         if (medio === 'credito' && !cliente) throw new Error('Selecciona un cliente para registrar una venta a crédito.')
         if (medio === 'efectivo' && Number(recibido) < total) throw new Error('El efectivo recibido debe cubrir el total de la venta.')
+        if (items.some(({ n }) => !(Number(n) > 0))) throw new Error('Cada producto del carrito necesita una cantidad mayor que cero.')
         if (items.some(({ n }) => Number(n) !== Number(Number(n).toFixed(3)))) throw new Error('Cada cantidad admite máximo 3 decimales.')
         let ventaId
         try {
@@ -848,7 +863,7 @@ function ModalTurno({ detalle, ctx, terceros, onClose }) {
           <div className="comprobante-fila comprobante-titulos"><span>Movimiento</span><span>Medio</span><span>Valor</span><span>Efectivo</span></div>
           {movimientos.map((movimiento) => <div className="comprobante-fila" key={movimiento.id}>
             <span><strong>{movimiento.concepto}</strong><small>{movimiento.tercero || fechaHora(movimiento.fecha)}</small></span>
-            <span>{movimiento.medio}</span><span>{pesos(movimiento.valor)}</span>
+            <span>{etiquetaMedio(movimiento.medio)}</span><span>{pesos(movimiento.valor)}</span>
             <b>{movimiento.impacto ? `${movimiento.impacto > 0 ? '+' : '−'} ${pesos(Math.abs(movimiento.impacto))}` : '—'}</b>
           </div>)}
           {!movimientos.length && <p className="texto-ayuda">Este turno no registra movimientos.</p>}
@@ -1023,7 +1038,9 @@ function Productos({ d, ctx, recargar, submodulo, setSubmodulo, reiniciarFormula
   }, [editando, imagenTemporal])
   const productos = d.productos.filter((p) => `${p.codigo} ${p.sku || ''} ${p.nombre} ${p.marca || ''} ${p.categoria || ''}`.toLowerCase().includes(busca.toLowerCase()))
   const stockSucursal = (p) => Number(p.existencias.find((e) => e.sucursal_id === ctx.sucursal)?.cantidad ?? 0)
-  const bajos = d.productos.filter((p) => p.activo && p.administra_stock && stockSucursal(p) <= Number(p.stock_minimo)).length
+  const enSucursal = (p) => p.existencias.some((e) => e.sucursal_id === ctx.sucursal)
+  const stockBajoEn = (p) => p.activo && p.administra_stock && enSucursal(p) && stockSucursal(p) <= Number(p.stock_minimo)
+  const bajos = d.productos.filter(stockBajoEn).length
   const ultimaVenta = new Map(d.ultimasVentas.map((r) => [r.producto_id, r.ultima_venta]))
   const lentos = d.productos.filter((p) => {
     const cantidad = stockSucursal(p)
@@ -1031,7 +1048,7 @@ function Productos({ d, ctx, recargar, submodulo, setSubmodulo, reiniciarFormula
     const diasSinVenta = Math.floor((Date.now() - new Date(fechaActividad).getTime()) / 86400000)
     return p.activo && p.administra_stock && cantidad > 0 && diasSinVenta >= Number(p.alerta_rotacion_dias || 90)
   })
-  const alertas = [...new Set([...d.productos.filter((p) => p.activo && p.administra_stock && stockSucursal(p) <= Number(p.stock_minimo)), ...lentos])]
+  const alertas = [...new Set([...d.productos.filter(stockBajoEn), ...lentos])]
   const iniciarProducto = (producto = null) => {
     setAviso('')
     setImagenTemporal(null)
@@ -1055,7 +1072,7 @@ function Productos({ d, ctx, recargar, submodulo, setSubmodulo, reiniciarFormula
       <div className="buscador"><span>⌕</span><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nombre, código, SKU, marca o categoría" /></div>
       <Tabla cab={['Producto', 'Código / SKU', 'Categoría', 'Precio', 'Stock · ' + ctx.sucursalNombre, 'Estado', 'Acción']} filas={productos.map((p) => {
         const cantidad = stockSucursal(p)
-        const stockBajo = p.activo && p.administra_stock && cantidad <= Number(p.stock_minimo)
+        const stockBajo = stockBajoEn(p)
         return [<span className="producto-tabla">{p.imagen_url ? <img src={p.imagen_url} alt="" /> : <span className="producto-tabla-icono"><Icono nombre="Productos" tamano={16} /></span>}<span><strong>{p.nombre}</strong><small>{p.marca || p.unidad || 'Sin marca'}</small></span></span>,
           <span>{p.codigo}{p.sku && <small className="codigo-secundario">SKU {p.sku}</small>}</span>, p.categoria || '—', pesos(p.precio),
           <span className={`${stockBajo ? 'stock-bajo' : 'stock-normal'}${stockBajo && p.alerta_stock_color ? ' stock-color-alerta' : ''}`}>{p.administra_stock ? `${cantidad} ${p.unidad || 'uds.'}${stockBajo ? ' · Bajo' : ''}` : 'No controlado'}</span>,
@@ -1094,14 +1111,12 @@ function Productos({ d, ctx, recargar, submodulo, setSubmodulo, reiniciarFormula
             imagenUrl = null
           }
           for (const archivo of archivosNuevos) {
-            if (!['application/pdf', 'text/csv', 'application/zip', 'application/x-zip-compressed', 'application/msword',
-              'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(archivo.type)) {
-              throw new Error(`Formato de folleto no permitido: ${archivo.name}`)
-            }
+            const tipo = TIPOS_FOLLETO[archivo.name.split('.').pop().toLowerCase()]
+            if (!tipo) throw new Error(`Formato de folleto no permitido: ${archivo.name}`)
             const path = rutaArchivo(ctx.negocio, id, archivo)
-            await subirArchivo('pos-folletos', path, archivo)
+            await subirArchivo('pos-folletos', path, new File([archivo], archivo.name, { type: tipo }))
             subidos.push(['pos-folletos', path])
-            folletos = [...folletos, { name: archivo.name, path, size: archivo.size, type: archivo.type }]
+            folletos = [...folletos, { name: archivo.name, path, size: archivo.size, type: tipo }]
           }
           const p_datos = {
             codigo: v.codigo, sku: v.sku, tipo_codigo_barras: v.tipo_codigo_barras, nombre: v.nombre,
@@ -1194,7 +1209,7 @@ function Productos({ d, ctx, recargar, submodulo, setSubmodulo, reiniciarFormula
       {alertas.length ? <div className="alertas-productos">{alertas.map((p) => {
         const cantidad = stockSucursal(p)
         const razones = []
-        if (cantidad <= Number(p.stock_minimo)) razones.push(`Stock bajo · mínimo ${p.stock_minimo}`)
+        if (stockBajoEn(p)) razones.push(`Stock bajo · mínimo ${p.stock_minimo}`)
         if (lentos.includes(p)) razones.push(`Sin ventas por ${p.alerta_rotacion_dias || 90}+ días`)
         return <article className="alerta-producto" key={p.id}>
           {p.imagen_url ? <img src={p.imagen_url} alt="" /> : <span className="producto-tabla-icono"><Icono nombre="Productos" tamano={16} /></span>}
@@ -1236,7 +1251,7 @@ function ModalMovimiento({ detalle, productos, terceros, ctx, onClose }) {
             return <div className="comprobante-fila" key={linea.id}>
               <span><strong>{producto?.nombre || 'Producto'}</strong><small>{producto?.codigo || producto?.sku || ''}</small></span>
               <span>{Number(linea.cantidad)}{producto?.unidad ? ` ${producto.unidad}` : ''}</span>
-              <span>{pesos(linea.valor_unitario)}</span><b>{pesos(Number(linea.cantidad) * Number(linea.valor_unitario))}</b>
+              <span>{pesos(linea.valor_unitario)}</span><b>{pesos(importe(linea.valor_unitario, linea.cantidad))}</b>
             </div>
           })}
           {!detalle.lineas.length && <p className="texto-ayuda">Esta compra no tiene productos asociados.</p>}
@@ -1594,7 +1609,7 @@ function Terceros({ d, ctx, recargar, submoduloTerceros, setSubmoduloTerceros })
         <strong className="saldo-valor">{pesos(doc.saldo)}</strong>
         <Form boton="Registrar abono" onEnviar={async ({ valor, medio }) => {
           await datos(sb.rpc('registrar_abono', { p_documento: doc.id, p_medio: medio, p_valor: Number(valor) })); await recargar()
-        }}><Campo t="Valor del abono" name="valor" type="number" min="1" max={doc.saldo} step="0.01" /><Medio medios={ctx.configuracion?.medios_pago} /></Form>
+        }}><Campo t="Valor del abono" name="valor" type="number" min="0.01" max={doc.saldo} step="0.01" /><Medio medios={ctx.configuracion?.medios_pago} /></Form>
       </article>)}
       {pendientesFiltrados.length === 0 && <div className="estado-vacio"><span><Icono nombre="Cartera" tamano={21} /></span><strong>{d.pendientes.length ? 'No hay coincidencias' : 'Sin cuentas pendientes'}</strong><small>{d.pendientes.length ? 'Cambia los filtros o amplía la búsqueda.' : 'Los documentos a crédito aparecerán aquí.'}</small></div>}
     </section>}
@@ -2083,7 +2098,7 @@ function Resumen({ d, ctx }) {
   const ultimaVenta = new Map(d.ultimasVentas.map((r) => [r.producto_id, r.ultima_venta]))
   const productosBajos = d.productos.filter((p) => {
     const cantidad = Number(p.existencias.find((e) => e.sucursal_id === ctx.sucursal)?.cantidad ?? 0)
-    return p.activo && p.administra_stock && cantidad <= Number(p.stock_minimo)
+    return p.activo && p.administra_stock && p.existencias.some((e) => e.sucursal_id === ctx.sucursal) && cantidad <= Number(p.stock_minimo)
   })
   const productosLentos = d.productos.filter((p) => {
     const cantidad = Number(p.existencias.find((e) => e.sucursal_id === ctx.sucursal)?.cantidad ?? 0)
@@ -2110,7 +2125,7 @@ function Resumen({ d, ctx }) {
       <section className="panel">
         <div className="section-heading"><div><span className="kicker">ACTIVIDAD</span><h2>Ventas de hoy</h2></div><span className="contador">{d.ventasHoy.length} registradas</span></div>
         <Tabla cab={['Hora', 'Cliente', 'Pago', 'Total']} filas={d.ventasHoy.slice(0, 8).map((doc) =>
-          [horaCorta(doc.fecha), cliente(doc.tercero_id), doc.medio, pesos(doc.total)])} />
+          [horaCorta(doc.fecha), cliente(doc.tercero_id), etiquetaMedio(doc.medio), pesos(doc.total)])} />
         {d.ventasHoy.length === 0 && <div className="estado-vacio"><span><Icono nombre="Venta" tamano={21} /></span><strong>Aún no hay ventas registradas</strong><small>Las ventas de hoy aparecerán aquí.</small></div>}
       </section>
       <section className="panel">
