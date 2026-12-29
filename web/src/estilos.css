@@ -21,12 +21,17 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none }
 h1, h2, p { margin-top: 0 }
 h1, h2, strong { font-family: Inter, ui-sans-serif, system-ui, sans-serif }
 
-.marca { display: flex; align-items: center; gap: 11px; color: var(--ink); font: 800 19px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.7px }
-.marca-acento { color: var(--teal) }
-.marca-simbolo { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: var(--teal); color: #fff; font-size: 17px; letter-spacing: 0 }
+.marca { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 800 19px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.7px }
+.marca-simbolo { display: block; width: 38px; height: 38px; flex: 0 0 auto }
+.marca-icono-fondo { fill: var(--teal-dark) }
+.marca-icono-pantalla { fill: none; stroke: #fff; stroke-width: 2 }
+.marca-icono-barras { fill: none; stroke: #79dfcf; stroke-width: 2.6; stroke-linecap: round }
+.marca-icono-base { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round }
+.marca-nombre { color: inherit }
 .marca-clara { color: #fff }
-.marca-clara .marca-acento { color: #7ce0ce }
-.marca-clara .marca-simbolo { color: #07534e; background: #79dfcf }
+.marca-clara .marca-icono-fondo { fill: #79dfcf }
+.marca-clara .marca-icono-pantalla, .marca-clara .marca-icono-base { stroke: #07534e }
+.marca-clara .marca-icono-barras { stroke: #0d776e }
 
 .auth-layout { display: grid; min-height: 100vh; grid-template-columns: minmax(360px, .92fr) 1.08fr; background: #fff }
 .auth-hero { position: relative; display: flex; min-height: 100vh; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 48px clamp(32px, 6vw, 88px); color: #fff; background: radial-gradient(ellipse at 12% 85%, #126e64 0, transparent 37%), linear-gradient(145deg, #102e32 0%, #123d3d 55%, #0c514b 100%) }
@@ -583,6 +588,91 @@ tbody tr:last-child td { border-bottom: 0 }
 .comprobante-meta { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0 }
 .comprobante-meta > span { display: grid; gap: 4px }
 .comprobante-meta strong { color: #43595c; font-size: 10px }
+
+.banner-suscripcion { margin-bottom: 18px; padding: 13px 16px; border: 1px solid #cce6df; border-radius: 9px; color: #22695c; background: #eff9f5; font-size: 12px }
+.plataforma-shell { min-height: 100vh; background: #f5f7f8 }
+.plataforma-topbar { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(20px, 5vw, 64px); border-bottom: 1px solid var(--line); background: #fff }
+.plataforma-topbar > div { display: flex; align-items: center; gap: 20px }
+.plataforma-topbar > div > span { padding-left: 18px; border-left: 1px solid var(--line); color: #839194; font-size: 9px; font-weight: 750; letter-spacing: 1.1px }
+.plataforma-topbar-acciones { display: flex; gap: 8px }
+.plataforma-contenido { width: min(100%, 1440px); margin: 0 auto; padding: 38px clamp(18px, 5vw, 64px) 48px }
+.plataforma-titulo, .plataforma-lista-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px }
+.plataforma-titulo { margin-bottom: 24px }
+.plataforma-titulo h1 { margin: 6px 0 5px; font-size: 29px; letter-spacing: -1px }
+.plataforma-titulo p, .plataforma-lista-heading p { margin: 0; color: #75868a; font-size: 12px }
+.plataforma-metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px }
+.plataforma-metricas article { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid #e8eeee; border-radius: 11px; background: #fff }
+.plataforma-metricas small { color: #7a8a8d; font-size: 10px }
+.plataforma-metricas strong { color: #23484a; font-size: 23px; letter-spacing: -.7px }
+.plataforma-pestanas { display: flex; gap: 5px; margin-bottom: 18px; padding: 5px; border: 1px solid #e5eceb; border-radius: 10px; background: #fff }
+.plataforma-pestanas button { min-height: 35px; padding: 0 14px; border-radius: 7px; color: #66787b; background: transparent; font-size: 11px; font-weight: 650 }
+.plataforma-pestanas button.seleccionada { color: #096c62; background: #e9f5f2 }
+.plataforma-cuentas, .plataforma-planes { display: grid; gap: 14px }
+.plataforma-lista-heading { margin: 4px 0 2px }
+.plataforma-lista-heading h2 { margin: 0 0 5px; color: #284548; font-size: 17px; letter-spacing: -.4px }
+.plataforma-lista-heading > input { width: min(100%, 310px); min-height: 38px; font-size: 11px }
+.plataforma-cuenta, .plataforma-plan-card { min-width: 0; padding: 18px; border: 1px solid #e5eceb; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(28, 56, 58, .025) }
+.plataforma-cuenta-cabecera, .plataforma-cuenta-identidad, .plataforma-plan-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.plataforma-cuenta-identidad { justify-content: flex-start; min-width: 0 }
+.plataforma-cuenta-avatar { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border-radius: 12px; color: #126e64; background: #e9f5f2; font-weight: 750 }
+.plataforma-cuenta-identidad h3, .plataforma-plan-card h3 { margin: 0 0 4px; color: #29484b; font-size: 14px }
+.plataforma-cuenta-identidad p { overflow: hidden; margin: 0; color: #7b8b8e; font-size: 10px; text-overflow: ellipsis; white-space: nowrap }
+.plataforma-estado { display: inline-flex; min-height: 24px; flex: 0 0 auto; align-items: center; padding: 0 9px; border-radius: 20px; font-size: 9px; font-weight: 750; white-space: nowrap }
+.plataforma-estado-prueba { color: #8b6928; background: #fcf4df }
+.plataforma-estado-activa { color: #197353; background: #e6f6ed }
+.plataforma-estado-vencida { color: #a3403a; background: #fff0ee }
+.plataforma-estado-suspendida { color: #6b5d85; background: #f1eef8 }
+.plataforma-cuenta-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; padding: 14px 0; border-top: 1px solid #edf0f0; border-bottom: 1px solid #edf0f0 }
+.plataforma-cuenta-resumen > div { display: grid; gap: 5px; min-width: 0 }
+.plataforma-cuenta-resumen small { color: #879598; font-size: 9px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase }
+.plataforma-cuenta-resumen strong { overflow: hidden; color: #3e575a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap }
+.plataforma-cuenta-resumen span { color: #849295; font-size: 9px; line-height: 1.45 }
+.plataforma-cuenta-acciones { display: grid; grid-template-columns: minmax(170px, .9fr) minmax(400px, 2fr) auto; gap: 12px; align-items: end }
+.plataforma-cuenta-acciones form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 8px }
+.plataforma-cuenta-acciones form > label { gap: 5px; font-size: 9px }
+.plataforma-cuenta-acciones form > label input, .plataforma-cuenta-acciones form > label select { min-height: 35px; padding: 7px 9px; font-size: 10px }
+.plataforma-cuenta-acciones form > button { min-height: 36px; margin: 0; grid-column: 1 / -1; border-radius: 7px; font-size: 10px }
+.plataforma-boton-estado { min-height: 36px; padding: 0 11px; border: 1px solid #dce5e4; border-radius: 8px; color: #53686a; background: #fff; font-size: 10px; font-weight: 650; white-space: nowrap }
+.plataforma-boton-estado:hover { border-color: #e8c5c1; color: #a3403a; background: #fff8f7 }
+.plataforma-planes { gap: 16px }
+.plataforma-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.plataforma-plan-card { display: grid; align-content: start; gap: 14px }
+.plataforma-plan-heading { align-items: flex-start }
+.plataforma-plan-heading > div { display: grid; justify-items: start; gap: 6px }
+.plataforma-plan-heading > strong { color: #156e64; font-size: 19px; white-space: nowrap }
+.plataforma-plan-heading > strong small { color: #8b999b; font-size: 9px; font-weight: 500 }
+.plataforma-plan-card form { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end }
+.plataforma-plan-card form > label { gap: 5px; font-size: 9px }
+.plataforma-plan-card form > label input, .plataforma-plan-card form > label select { min-height: 36px; padding: 7px 9px; font-size: 10px }
+.plataforma-plan-card form > button { min-height: 38px; margin: 0; grid-column: 1 / -1; border-radius: 7px; font-size: 10px }
+.plataforma-cargando, .plataforma-vacio { padding: 28px; border: 1px dashed #dce6e4; border-radius: 11px; color: #7d8b8e; background: #fff; text-align: center; font-size: 11px }
+.plataforma-pie { padding-top: 24px; color: #8d9a9c; text-align: center; font-size: 9px }
+.mensaje-error { margin: 0 0 14px; color: #9e3531; background: #fff0ee }
+.formulario-solo-lectura { opacity: .65 }
+
+@media (max-width: 900px) {
+  .plataforma-cuenta-acciones { grid-template-columns: minmax(0, 1fr) }
+  .plataforma-boton-estado { justify-self: start }
+}
+@media (max-width: 760px) {
+  .plataforma-topbar { min-height: 65px; padding: 12px 16px }
+  .plataforma-topbar > div { gap: 10px }
+  .plataforma-topbar > div > span { display: none }
+  .plataforma-topbar-acciones { gap: 5px }
+  .plataforma-topbar-acciones button { min-height: 31px; padding: 0 8px; font-size: 9px }
+  .plataforma-topbar .marca { font-size: 17px }
+  .plataforma-topbar .marca-simbolo { width: 33px; height: 33px }
+  .plataforma-contenido { padding: 25px 14px 35px }
+  .plataforma-titulo, .plataforma-lista-heading { align-items: flex-start; flex-direction: column }
+  .plataforma-titulo h1 { font-size: 23px }
+  .plataforma-lista-heading > input { width: 100% }
+  .plataforma-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .plataforma-metricas article { padding: 13px }
+  .plataforma-cuenta { padding: 14px }
+  .plataforma-cuenta-resumen { grid-template-columns: minmax(0, 1fr) }
+  .plataforma-cuenta-acciones form, .plataforma-plan-card form { grid-template-columns: minmax(0, 1fr) }
+  .plataforma-plan-grid { grid-template-columns: minmax(0, 1fr) }
+}
 .comprobante-lineas { margin-top: 17px; border-top: 1px solid #e8eeee }
 .comprobante-fila { display: grid; grid-template-columns: minmax(0, 1fr) 62px 90px 90px; gap: 8px; align-items: center; padding: 10px 2px; border-bottom: 1px solid #edf1f0; color: #576b6d; font-size: 9px; text-align: right }
 .comprobante-fila > span:first-child { display: grid; gap: 3px; text-align: left }

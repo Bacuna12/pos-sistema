@@ -1,7 +1,8 @@
-import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, StrictMode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
 import { createClient } from '@supabase/supabase-js'
+import Plataforma from './Plataforma.jsx'
 import './estilos.css'
 
 const { VITE_SUPABASE_URL: URL_, VITE_SUPABASE_KEY: KEY } = import.meta.env
@@ -159,6 +160,7 @@ const SUBMODULOS_CONTABILIDAD = ['Balance de comprobación', 'Libro diario']
 const SUBMODULOS_CAJA = ['Turno actual', 'Historial de turnos']
 const SUBMODULOS_TERCEROS = ['Cartera', 'Directorio', 'Historial de abonos', 'Nuevo contacto']
 const SUBMODULOS_CONFIGURACION = ['Negocio', 'Sucursales', 'Equipo', 'Preferencias']
+const ContextoSoloLectura = createContext(false)
 const DESCRIPCIONES_PRODUCTO = {
   Inventario: 'Consulta existencias, precios y referencias.',
   'Nuevo producto': 'Registra o actualiza los datos de tu catálogo.',
@@ -195,11 +197,13 @@ const DESCRIPCIONES_CONFIGURACION = {
 }
 
 // Envuelve un formulario: entrega sus valores, evita doble envío y muestra errores
-function Form({ onEnviar, boton, children, deshabilitado = false }) {
+function Form({ onEnviar, boton, children, deshabilitado = false, permitirSoloLectura = false }) {
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const soloLectura = useContext(ContextoSoloLectura) && !permitirSoloLectura
   const enviar = async (e) => {
     e.preventDefault()
+    if (soloLectura) return
     const form = e.currentTarget
     setOcupado(true); setError('')
     try {
@@ -216,7 +220,9 @@ function Form({ onEnviar, boton, children, deshabilitado = false }) {
     catch (x) { setError(x.message) }
     finally { setOcupado(false) }
   }
-  return <form onSubmit={enviar}>{children}<button disabled={ocupado || deshabilitado}>{boton}</button>{error && <p className="error">{error}</p>}</form>
+  return <form className={soloLectura ? 'formulario-solo-lectura' : ''}
+    data-permitir-solo-lectura={permitirSoloLectura || undefined}
+    onSubmit={enviar}>{children}<button disabled={ocupado || deshabilitado || soloLectura}>{boton}</button>{error && <p className="error">{error}</p>}</form>
 }
 const Campo = ({ t, ...p }) => <label>{t}<input required {...p} /></label>
 const TIPOS_FOLLETO = {
@@ -470,12 +476,24 @@ function EnlaceFolleto({ folleto }) {
     : <span className="campo-ayuda">{error ? 'No se pudo cargar el folleto' : `Preparando ${folleto.name}...`}</span>
 }
 
+function Marca({ clara = false }) {
+  return <div className={`marca${clara ? ' marca-clara' : ''}`}>
+    <svg className="marca-simbolo" viewBox="0 0 40 40" aria-hidden="true">
+      <rect className="marca-icono-fondo" width="40" height="40" rx="12" />
+      <rect className="marca-icono-pantalla" x="8" y="7" width="24" height="20" rx="4" />
+      <path className="marca-icono-barras" d="M13 22v-4m6 4v-8m6 8v-12" />
+      <path className="marca-icono-base" d="M15 33h10m-5-6v6" />
+    </svg>
+    <span className="marca-nombre">TUPOS</span>
+  </div>
+}
+
 function Acceso() {
   const [nuevo, setNuevo] = useState(false)
   const [aviso, setAviso] = useState('')
   return <main className="auth-layout">
     <aside className="auth-hero">
-      <div className="marca marca-clara"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+      <Marca clara />
       <div className="auth-hero-copy">
         <span className="etiqueta-hero">GESTIÓN COMERCIAL</span>
         <h1>Todo tu negocio,<br /><span>en un solo lugar.</span></h1>
@@ -954,7 +972,7 @@ function Caja({ d, ctx, recargar, submoduloCaja, setSubmoduloCaja }) {
       <div className="section-heading"><div><span className="kicker">OPERACIÓN DE CAJA</span><h2>{d.turno ? 'Turno en curso' : 'Abrir un turno'}</h2><p className="texto-ayuda">{ctx.sucursalNombre} · controla entradas, salidas y arqueo de efectivo.</p></div>
         <span className={`estado-pill ${d.turno ? 'estado-abierto' : 'estado-cerrado'}`}><span />{d.turno ? 'Caja abierta' : 'Caja cerrada'}</span></div>
       {d.turno
-        ? <Form boton="Cerrar caja" onEnviar={async ({ contado }) => {
+        ? <Form boton="Cerrar caja" permitirSoloLectura onEnviar={async ({ contado }) => {
             const dif = await datos(sb.rpc('cerrar_caja', { p_turno: d.turno.id, p_contado: Number(contado) }))
             setResultado(Number(dif) === 0 ? 'Caja cuadrada.' : `${dif > 0 ? 'Sobrante' : 'Faltante'}: ${pesos(Math.abs(dif))}`)
             await recargar()
@@ -2140,7 +2158,7 @@ function Resumen({ d, ctx }) {
 
 const VISTAS = { Resumen, POS: Venta, Caja, Productos, 'Compras y gastos': Compras, 'Clientes y proveedores': Terceros, Contabilidad, Configuración: Configuracion }
 
-function Panel({ usuario }) {
+function Panel({ usuario, esAdminPlataforma = false, onVolverAdmin }) {
   const [ctx, setCtx] = useState()
   const [d, setD] = useState()
   const [vista, setVista] = useState('Resumen')
@@ -2165,17 +2183,19 @@ function Panel({ usuario }) {
     await datos(sb.rpc('aceptar_invitacion_pendiente'))
     const m = await datos(sb.from('miembros').select('negocio_id, rol').eq('usuario_id', usuario).limit(1))
     if (!m.length) return setCtx(null)
-    const [negocio, sucursales, configuraciones, logoPath] = await Promise.all([
+    const [negocio, sucursales, configuraciones, logoPath, suscripciones] = await Promise.all([
       datos(sb.from('negocios').select('nombre, nit').eq('id', m[0].negocio_id).single()),
       datos(sb.from('sucursales').select('id, nombre').eq('negocio_id', m[0].negocio_id).order('nombre')),
       datos(sb.rpc('obtener_configuracion_negocio', { p_negocio: m[0].negocio_id })),
       datos(sb.rpc('obtener_logo_negocio', { p_negocio: m[0].negocio_id })),
+      datos(sb.rpc('obtener_suscripcion_negocio', { p_negocio: m[0].negocio_id })),
     ])
     if (!sucursales.length) throw new Error('El negocio no tiene una sucursal configurada.')
+    if (!suscripciones?.length) throw new Error('El negocio aún no tiene una suscripción asignada.')
     const configuracion = { ...(configuraciones?.[0] || { iva_predeterminado: 19, medios_pago: ['efectivo', 'banco', 'credito'], pie_comprobante: 'Gracias por tu compra.' }), logo_path: logoPath || null }
     setCtx((actual) => {
       const sucursalActiva = sucursales.find((sucursal) => sucursal.id === actual?.sucursal) || sucursales[0]
-      return { negocio: m[0].negocio_id, nombre: negocio.nombre, nit: negocio.nit, rol: m[0].rol, sucursal: sucursalActiva.id, sucursalNombre: sucursalActiva.nombre, sucursales, configuracion }
+      return { negocio: m[0].negocio_id, nombre: negocio.nombre, nit: negocio.nit, rol: m[0].rol, sucursal: sucursalActiva.id, sucursalNombre: sucursalActiva.nombre, sucursales, configuracion, suscripcion: suscripciones[0] }
     })
   }, [usuario])
 
@@ -2203,16 +2223,34 @@ function Panel({ usuario }) {
 
   useEffect(() => { iniciar().catch((e) => setError(e.message)) }, [iniciar])
   useEffect(() => { if (ctx) recargar().catch((e) => setError(e.message)) }, [ctx, recargar])
+  useEffect(() => {
+    if (!ctx?.negocio) return
+    const revisarSuscripcion = () => datos(sb.rpc('obtener_suscripcion_negocio', { p_negocio: ctx.negocio }))
+      .then((suscripciones) => {
+        if (!suscripciones?.length) throw new Error('El negocio aún no tiene una suscripción asignada.')
+        const suscripcion = suscripciones[0]
+        setCtx((actual) => {
+          const cambio = actual && Object.keys(suscripcion)
+            .some((clave) => actual.suscripcion?.[clave] !== suscripcion[clave])
+          return cambio ? { ...actual, suscripcion } : actual
+        })
+      })
+      .catch((e) => setError(e.message))
+    const temporizador = window.setInterval(revisarSuscripcion, 60000)
+    return () => window.clearInterval(temporizador)
+  }, [ctx?.negocio])
 
   if (error) return <main className="estado-pantalla"><div className="estado-card"><span className="estado-icono">!</span><span className="kicker">NO SE PUDO CARGAR EL SISTEMA</span><h1>Ocurrió un problema</h1><p>{error}</p><button onClick={() => { setError(''); iniciar().catch((e) => setError(e.message)) }}>Intentar de nuevo</button></div></main>
   if (ctx === null) return <main className="auth-layout">
-    <aside className="auth-hero"><div className="marca marca-clara"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+    <aside className="auth-hero"><Marca clara />
       <div className="auth-hero-copy"><span className="etiqueta-hero">CONFIGURACIÓN INICIAL</span><h1>Tu negocio<br /><span>empieza aquí.</span></h1><p>Registra los datos principales para configurar tu espacio de trabajo.</p></div>
       <span className="auth-legal">GESTIÓN SIMPLE. DECISIONES CLARAS.</span></aside>
     <section className="auth-form-side"><div className="auth-form-card"><span className="auth-kicker">PRIMER PASO</span><h2>Configura tu negocio</h2><p className="auth-description">Esta información identifica tu cuenta en el sistema.</p>
       <Form boton="Crear mi negocio" onEnviar={async ({ nombre, nit }) => { await datos(sb.rpc('crear_negocio', { p_nombre: nombre, p_nit: nit || null })); await iniciar() }}>
         <Campo t="Nombre del negocio" name="nombre" placeholder="Ej. Mi tienda" /><Campo t="NIT (opcional)" name="nit" required={false} placeholder="Número de identificación tributaria" />
-      </Form></div></section>
+      </Form>
+      {esAdminPlataforma && <button type="button" className="enlace" onClick={onVolverAdmin}>Volver a administración de plataforma</button>}
+    </div></section>
   </main>
   if (!d) return <main className="estado-pantalla"><div className="cargando"><span className="spinner" />Preparando tu espacio de trabajo…</div></main>
 
@@ -2232,9 +2270,16 @@ function Panel({ usuario }) {
           : vistaActual === 'Caja' ? DESCRIPCIONES_CAJA[submoduloCaja]
             : vistaActual === 'Clientes y proveedores' ? DESCRIPCIONES_TERCEROS[submoduloTerceros]
               : vistaActual === 'Configuración' ? DESCRIPCIONES_CONFIGURACION[submoduloConfiguracion] : DESCRIPCIONES[vistaActual]
-  return <div className="app-shell">
+  const soloLectura = ['vencida', 'suspendida'].includes(ctx.suscripcion.estado)
+  const bloquearEnvio = (e) => {
+    if (soloLectura && !e.target.hasAttribute('data-permitir-solo-lectura')) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+  return <ContextoSoloLectura.Provider value={soloLectura}><div className="app-shell" onSubmitCapture={bloquearEnvio}>
     <aside className="sidebar">
-      <div className="marca"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+      <Marca />
       <div className="negocio-resumen"><span className="negocio-avatar">{ctx.nombre.charAt(0).toUpperCase()}</span><div><strong>{ctx.nombre}</strong><small>{ctx.sucursalNombre}</small></div><span className="chevron">⌄</span></div>
       <span className="nav-label">MENÚ PRINCIPAL</span>
       <nav className="side-nav">{nombres.map((v) => {
@@ -2296,6 +2341,7 @@ function Panel({ usuario }) {
         </button>
       })}</nav>
       <div className="sidebar-bottom"><div className="usuario-resumen"><span className="usuario-avatar">{usuario.slice(0, 1).toUpperCase()}</span><div><strong>Mi cuenta</strong><small>{ctx.rol === 'dueno' ? 'Propietario' : ctx.rol === 'admin' ? 'Administrador' : 'Cajero'}</small></div></div>
+        {esAdminPlataforma && <button className="boton-secundario" onClick={onVolverAdmin}>Administración de TUPOS</button>}
         <button className="salir" onClick={() => sb.auth.signOut()}><span>↪</span> Cerrar sesión</button></div>
     </aside>
     <div className="contenido-app">
@@ -2307,6 +2353,8 @@ function Panel({ usuario }) {
         <div className="topbar-acciones"><span className={`estado-pill ${d.turno ? 'estado-abierto' : 'estado-cerrado'}`}><span />{d.turno ? 'Turno abierto' : 'Sin turno abierto'}</span><button className="boton-secundario boton-actualizar" onClick={() => recargar().catch((e) => setError(e.message))}><Icono nombre="Actualizar" tamano={14} /> Actualizar</button></div>
       </header>
       <main className="contenido-principal">
+        {ctx.suscripcion.estado === 'prueba' && <p className="banner-suscripcion"><strong>Prueba gratis:</strong> plan {ctx.suscripcion.plan_nombre} hasta {fechaHora(ctx.suscripcion.prueba_vence_en)}.</p>}
+        {soloLectura && <p className="banner-alerta"><strong>{ctx.suscripcion.estado === 'suspendida' ? 'Cuenta suspendida.' : 'Suscripción vencida.'}</strong> El POS está en modo de solo lectura. Contacta al administrador de TUPOS para renovar.</p>}
         {!d.turno && vistaActual === 'POS' && submoduloPOS === 'Nueva venta' && <p className="banner-alerta"><strong>La caja está cerrada.</strong> Abre un turno para habilitar el cobro de ventas.</p>}
         <Vista d={d} ctx={ctx} recargar={recargar} submodulo={submoduloProducto} setSubmodulo={setSubmoduloProducto}
           reiniciarFormulario={reiniciarFormularioProducto} submoduloPOS={submoduloPOS} submoduloCompra={submoduloCompra}
@@ -2314,21 +2362,56 @@ function Panel({ usuario }) {
           submoduloTerceros={submoduloTerceros} setSubmoduloTerceros={setSubmoduloTerceros}
           submoduloConfiguracion={submoduloConfiguracion} usuario={usuario} recargarContexto={iniciar} />
       </main>
-      <footer className="pie-app"><span>POSistema</span><span>{ctx.nombre} · {ctx.sucursalNombre}</span></footer>
+      <footer className="pie-app"><span>TUPOS</span><span>{ctx.nombre} · {ctx.sucursalNombre}</span></footer>
     </div>
-  </div>
+  </div></ContextoSoloLectura.Provider>
 }
 
 function App() {
   const [sesion, setSesion] = useState()
+  const [administrador, setAdministrador] = useState()
+  const [vistaAdmin, setVistaAdmin] = useState(true)
+  const [errorAdmin, setErrorAdmin] = useState('')
   useEffect(() => {
     if (!sb) return
     const { data } = sb.auth.onAuthStateChange((_e, s) => setSesion(s))
     return () => data.subscription.unsubscribe()
   }, [])
+  useEffect(() => {
+    if (sesion === undefined) return
+    setVistaAdmin(true)
+    if (!sesion) {
+      setAdministrador(false)
+      setErrorAdmin('')
+      return
+    }
+    let vigente = true
+    setAdministrador(undefined)
+    setErrorAdmin('')
+    sb.rpc('es_administrador_plataforma').then(({ data, error: errorConsulta }) => {
+      if (!vigente) return
+      if (errorConsulta) {
+        setErrorAdmin(errorConsulta.message)
+        setAdministrador(false)
+        return
+      }
+      setAdministrador(Boolean(data))
+    }).catch((e) => {
+      if (!vigente) return
+      setErrorAdmin(e.message || 'No se pudo validar el acceso de plataforma.')
+      setAdministrador(false)
+    })
+    return () => { vigente = false }
+  }, [sesion?.user.id])
   if (!sb) return <main className="estado-pantalla"><div className="estado-card"><span className="estado-icono">!</span><span className="kicker">CONFIGURACIÓN REQUERIDA</span><h1>Conecta tu proyecto</h1><p>Configura <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_KEY</code> en <code>web/.env</code>, y reinicia el servidor.</p></div></main>
   if (sesion === undefined) return null
-  return sesion ? <Panel key={sesion.user.id} usuario={sesion.user.id} /> : <Acceso />
+  if (!sesion) return <Acceso />
+  if (administrador === undefined) return <main className="estado-pantalla"><div className="cargando"><span className="spinner" />Validando permisos…</div></main>
+  if (errorAdmin) return <main className="estado-pantalla"><div className="estado-card"><span className="estado-icono">!</span><span className="kicker">NO SE PUDO VALIDAR EL ACCESO</span><h1>Administración no disponible</h1><p>{errorAdmin}</p><p>Comprueba que la migración de suscripciones de Supabase esté aplicada y vuelve a intentarlo.</p><button onClick={() => sb.auth.signOut()}>Cerrar sesión</button></div></main>
+  if (administrador && vistaAdmin) return <Plataforma sb={sb} datos={datos} Marca={Marca} Form={Form}
+    onAbrirPOS={() => setVistaAdmin(false)} onCerrarSesion={() => sb.auth.signOut()} />
+  return <Panel key={`${sesion.user.id}-${vistaAdmin}`} usuario={sesion.user.id}
+    esAdminPlataforma={administrador} onVolverAdmin={() => setVistaAdmin(true)} />
 }
 
 createRoot(document.getElementById('raiz')).render(<StrictMode><App /></StrictMode>)

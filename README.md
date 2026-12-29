@@ -1,9 +1,9 @@
-# pos-sistema
+# TUPOS
 
 POS multi-negocio con contabilidad por partida doble (Supabase + React + Cloudflare).
 
 ## Puesta en marcha
-1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql`, `007_integridad_pagos_y_cantidades.sql` y `008_correcciones_revision.sql`.
+1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql`, `007_integridad_pagos_y_cantidades.sql`, `008_correcciones_revision.sql` y `009_suscripciones_plataforma.sql`.
 2. En `web/`: copiar `.env.example` a `.env`, llenar la URL y la clave publicable (nunca la `service_role`).
 3. `npm install && npm run dev`
 
@@ -21,9 +21,29 @@ La migración `007_integridad_pagos_y_cantidades.sql` amplía los medios permiti
 
 La migración `008_correcciones_revision.sql` corrige la edición de ventas, evita que una invitación pendiente bloquee a quien ya tiene negocio, valida el efectivo contado al cerrar caja y permite borrar imágenes reemplazadas. Para una base que ya ejecutó hasta la 007, aplica únicamente la 008.
 
+La migración `009_suscripciones_plataforma.sql` crea el plan Básico (COP $50.000 al mes), los límites de sucursales, usuarios y productos, y una prueba de 7 días para negocios existentes y nuevos. Los pagos y renovaciones se registran manualmente desde el panel de administración de plataforma. Las cuentas vencidas o suspendidas conservan lectura y pueden cerrar una caja abierta, pero no iniciar operaciones ni modificar datos.
+
+Después de aplicar la 009, registra al administrador inicial desde el SQL Editor de Supabase con el correo de una cuenta ya creada en Auth; sustituye el marcador y no guardes el correo personal en este repositorio:
+
+```sql
+do $$
+declare usuario_admin uuid;
+begin
+  select id into usuario_admin from auth.users
+  where lower(email) = lower('CORREO_DEL_ADMINISTRADOR');
+  if usuario_admin is null then
+    raise exception 'No se encontró esa cuenta en Supabase Auth';
+  end if;
+  insert into public.administradores_plataforma (usuario_id)
+  values (usuario_admin) on conflict (usuario_id) do nothing;
+end $$;
+```
+
 ## Cloudflare
 Conectar este repositorio en Workers: directorio raíz `web`, compilación `npm run build`,
 despliegue `npx wrangler deploy`, y definir las dos variables `VITE_*` como variables de compilación.
+En **Settings > Build > Previews Base**, configura también la raíz `web`, la compilación `npm run build`
+y el comando de vista previa `npx wrangler preview`.
 
 Los Workers Builds de Cloudflare se ejecutan al recibir un commit en la rama de producción. Después de cambiar la configuración o las variables de compilación, confirma un nuevo commit para iniciar el despliegue.
 
