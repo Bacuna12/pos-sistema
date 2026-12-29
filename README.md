@@ -25,6 +25,8 @@ La migración `008_correcciones_revision.sql` corrige la edición de ventas, evi
 Conectar este repositorio en Workers: directorio raíz `web`, compilación `npm run build`,
 despliegue `npx wrangler deploy`, y definir las dos variables `VITE_*` como variables de compilación.
 
+Los Workers Builds de Cloudflare se ejecutan al recibir un commit en la rama de producción. Después de cambiar la configuración o las variables de compilación, confirma un nuevo commit para iniciar el despliegue.
+
 ## Pendiente
 Usuarios y sucursales adicionales, traslados, anulaciones y devoluciones, inventario inicial y ajustes,
 base de caja y aportes en contabilidad, estados financieros, costos ocultos al cajero, facturación DIAN.
