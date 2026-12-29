@@ -42,6 +42,8 @@ end $$;
 ## Cloudflare
 Conectar este repositorio en Workers: directorio raíz `web`, compilación `npm run build`,
 despliegue `npx wrangler deploy`, y definir las dos variables `VITE_*` como variables de compilación.
+En **Settings > Build > Previews Base**, configura también la raíz `web`, la compilación `npm run build`
+y el comando de vista previa `npx wrangler preview`.
 
 Los Workers Builds de Cloudflare se ejecutan al recibir un commit en la rama de producción. Después de cambiar la configuración o las variables de compilación, confirma un nuevo commit para iniciar el despliegue.
 
