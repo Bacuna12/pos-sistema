@@ -1,4 +1,4 @@
-# pos-sistema
+# TUPOS
 
 POS multi-negocio con contabilidad por partida doble (Supabase + React + Cloudflare).
 

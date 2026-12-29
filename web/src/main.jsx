@@ -470,12 +470,24 @@ function EnlaceFolleto({ folleto }) {
     : <span className="campo-ayuda">{error ? 'No se pudo cargar el folleto' : `Preparando ${folleto.name}...`}</span>
 }
 
+function Marca({ clara = false }) {
+  return <div className={`marca${clara ? ' marca-clara' : ''}`}>
+    <svg className="marca-simbolo" viewBox="0 0 40 40" aria-hidden="true">
+      <rect className="marca-icono-fondo" width="40" height="40" rx="12" />
+      <rect className="marca-icono-pantalla" x="8" y="7" width="24" height="20" rx="4" />
+      <path className="marca-icono-barras" d="M13 22v-4m6 4v-8m6 8v-12" />
+      <path className="marca-icono-base" d="M15 33h10m-5-6v6" />
+    </svg>
+    <span className="marca-nombre">TUPOS</span>
+  </div>
+}
+
 function Acceso() {
   const [nuevo, setNuevo] = useState(false)
   const [aviso, setAviso] = useState('')
   return <main className="auth-layout">
     <aside className="auth-hero">
-      <div className="marca marca-clara"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+      <Marca clara />
       <div className="auth-hero-copy">
         <span className="etiqueta-hero">GESTIÓN COMERCIAL</span>
         <h1>Todo tu negocio,<br /><span>en un solo lugar.</span></h1>
@@ -2206,7 +2218,7 @@ function Panel({ usuario }) {
 
   if (error) return <main className="estado-pantalla"><div className="estado-card"><span className="estado-icono">!</span><span className="kicker">NO SE PUDO CARGAR EL SISTEMA</span><h1>Ocurrió un problema</h1><p>{error}</p><button onClick={() => { setError(''); iniciar().catch((e) => setError(e.message)) }}>Intentar de nuevo</button></div></main>
   if (ctx === null) return <main className="auth-layout">
-    <aside className="auth-hero"><div className="marca marca-clara"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+    <aside className="auth-hero"><Marca clara />
       <div className="auth-hero-copy"><span className="etiqueta-hero">CONFIGURACIÓN INICIAL</span><h1>Tu negocio<br /><span>empieza aquí.</span></h1><p>Registra los datos principales para configurar tu espacio de trabajo.</p></div>
       <span className="auth-legal">GESTIÓN SIMPLE. DECISIONES CLARAS.</span></aside>
     <section className="auth-form-side"><div className="auth-form-card"><span className="auth-kicker">PRIMER PASO</span><h2>Configura tu negocio</h2><p className="auth-description">Esta información identifica tu cuenta en el sistema.</p>
@@ -2234,7 +2246,7 @@ function Panel({ usuario }) {
               : vistaActual === 'Configuración' ? DESCRIPCIONES_CONFIGURACION[submoduloConfiguracion] : DESCRIPCIONES[vistaActual]
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="marca"><span className="marca-simbolo">P</span><span>POS<span className="marca-acento">istema</span></span></div>
+      <Marca />
       <div className="negocio-resumen"><span className="negocio-avatar">{ctx.nombre.charAt(0).toUpperCase()}</span><div><strong>{ctx.nombre}</strong><small>{ctx.sucursalNombre}</small></div><span className="chevron">⌄</span></div>
       <span className="nav-label">MENÚ PRINCIPAL</span>
       <nav className="side-nav">{nombres.map((v) => {
@@ -2314,7 +2326,7 @@ function Panel({ usuario }) {
           submoduloTerceros={submoduloTerceros} setSubmoduloTerceros={setSubmoduloTerceros}
           submoduloConfiguracion={submoduloConfiguracion} usuario={usuario} recargarContexto={iniciar} />
       </main>
-      <footer className="pie-app"><span>POSistema</span><span>{ctx.nombre} · {ctx.sucursalNombre}</span></footer>
+      <footer className="pie-app"><span>TUPOS</span><span>{ctx.nombre} · {ctx.sucursalNombre}</span></footer>
     </div>
   </div>
 }

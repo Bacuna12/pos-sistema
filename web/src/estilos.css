@@ -21,12 +21,17 @@ button:disabled { opacity: .48; cursor: not-allowed; transform: none }
 h1, h2, p { margin-top: 0 }
 h1, h2, strong { font-family: Inter, ui-sans-serif, system-ui, sans-serif }
 
-.marca { display: flex; align-items: center; gap: 11px; color: var(--ink); font: 800 19px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.7px }
-.marca-acento { color: var(--teal) }
-.marca-simbolo { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: var(--teal); color: #fff; font-size: 17px; letter-spacing: 0 }
+.marca { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 800 19px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -.7px }
+.marca-simbolo { display: block; width: 38px; height: 38px; flex: 0 0 auto }
+.marca-icono-fondo { fill: var(--teal-dark) }
+.marca-icono-pantalla { fill: none; stroke: #fff; stroke-width: 2 }
+.marca-icono-barras { fill: none; stroke: #79dfcf; stroke-width: 2.6; stroke-linecap: round }
+.marca-icono-base { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round }
+.marca-nombre { color: inherit }
 .marca-clara { color: #fff }
-.marca-clara .marca-acento { color: #7ce0ce }
-.marca-clara .marca-simbolo { color: #07534e; background: #79dfcf }
+.marca-clara .marca-icono-fondo { fill: #79dfcf }
+.marca-clara .marca-icono-pantalla, .marca-clara .marca-icono-base { stroke: #07534e }
+.marca-clara .marca-icono-barras { stroke: #0d776e }
 
 .auth-layout { display: grid; min-height: 100vh; grid-template-columns: minmax(360px, .92fr) 1.08fr; background: #fff }
 .auth-hero { position: relative; display: flex; min-height: 100vh; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 48px clamp(32px, 6vw, 88px); color: #fff; background: radial-gradient(ellipse at 12% 85%, #126e64 0, transparent 37%), linear-gradient(145deg, #102e32 0%, #123d3d 55%, #0c514b 100%) }
