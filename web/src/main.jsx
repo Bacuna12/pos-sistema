@@ -707,8 +707,14 @@ function Venta({ d, ctx, recargar, submoduloPOS }) {
           <span className={`producto-pos-agregar${cantidadCarrito ? ' agregado' : ''}`}>{cantidadCarrito ? `En pedido: ${cantidadCarrito} · + Agregar` : '+ Agregar'}</span>
         </button>
       })}</div> : <div className="estado-vacio"><span><Icono nombre="Productos" tamano={21} /></span><strong>No hay productos para mostrar</strong><small>Prueba otra búsqueda o categoría.</small></div>}
+      {items.length > 0 && <button type="button" className="pos-ir-carrito"
+        aria-label={`Ver carrito con ${cantidadProductos} unidades, total ${pesos(total)}`}
+        onClick={() => document.getElementById('pos-carrito')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        <span><strong>Ver carrito</strong><small>{cantidadProductos} {cantidadProductos === 1 ? 'unidad' : 'unidades'} en el pedido</small></span>
+        <b>{pesos(total)}</b><span aria-hidden="true">↓</span>
+      </button>}
     </section>
-    <section className="panel panel-pos-carrito">
+    <section className="panel panel-pos-carrito" id="pos-carrito">
       <div className="section-heading"><div><span className="kicker">PEDIDO ACTUAL</span><h2>Carrito</h2></div><span className="contador">{cantidadProductos} unidades</span></div>
       <div className="pos-carrito-acciones"><span>{items.length} referencias</span><button type="button" className="boton-texto" disabled={!items.length} onClick={() => { setCarrito({}); setClave(crypto.randomUUID()); setMensajePOS('') }}>Vaciar carrito</button></div>
       {items.length === 0 && <div className="carrito-vacio"><span>＋</span><strong>Tu pedido está vacío</strong><small>Agrega artículos del catálogo para iniciar la venta.</small></div>}

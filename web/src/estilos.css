@@ -808,3 +808,70 @@ tbody tr:last-child td { border-bottom: 0 }
   .pos-historial-controles { grid-template-columns: minmax(0, 1fr); gap: 9px }
   .pos-historial-buscar { grid-column: auto }
 }
+
+.pos-ir-carrito { display: none }
+
+@media (max-width: 760px) {
+  .sidebar-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .usuario-resumen { flex: 1 1 auto; min-width: 100px; padding: 0 }
+  .usuario-resumen .usuario-avatar { width: 30px; height: 30px }
+  .sidebar-bottom .boton-secundario, .sidebar-bottom .salir { min-height: 42px; padding: 0 10px; font-size: 10px }
+  .side-nav button, .side-subnav button { min-height: 44px }
+  .side-nav button { padding: 0 10px; font-size: 11px }
+  .pos-categoria { min-height: 40px; padding: 0 13px; font-size: 11px }
+  .pos-productos { gap: 10px }
+  .pos-productos button.producto-pos { min-height: 205px; padding: 11px }
+  .producto-pos-imagen { width: 48px; height: 48px }
+  .pos-productos .producto-codigo { font-size: 9px }
+  .pos-productos strong { min-height: 34px; font-size: 11px }
+  .pos-productos .producto-precio { font-size: 15px }
+  .pos-productos small { font-size: 10px }
+  .producto-pos-agregar { min-height: 42px; font-size: 11px }
+  .pos-carrito-acciones button { min-height: 40px; padding: 0 9px; font-size: 10px }
+  .pos-linea { grid-template-columns: minmax(0, 1fr) auto 40px; gap: 7px }
+  .pos-linea-info strong { font-size: 11px }
+  .pos-linea-info small { font-size: 9px }
+  .pos-cantidad { gap: 4px }
+  .pos-cantidad button { width: 40px; height: 40px; font-size: 18px }
+  .pos-cantidad input { width: 52px; min-height: 40px; padding: 4px; font-size: 16px }
+  .pos-quitar { width: 40px; height: 40px; font-size: 19px }
+  .pos-ir-carrito {
+    position: sticky;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    width: 100%;
+    min-height: 60px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    color: #fff;
+    background: #08766a;
+    box-shadow: 0 8px 22px rgba(12, 75, 67, .2);
+    text-align: left;
+  }
+  .pos-ir-carrito > span:first-child { display: grid; gap: 3px }
+  .pos-ir-carrito strong { font-size: 12px }
+  .pos-ir-carrito small { color: #d4f1e9; font-size: 10px }
+  .pos-ir-carrito > b { margin-left: auto; font-size: 13px; white-space: nowrap }
+  .panel-pos-carrito { scroll-margin-top: 12px }
+  .panel form input, .panel form select, .panel form textarea { min-height: 46px; font-size: 16px }
+  .panel form > button, .panel-formulario form > button, .boton-principal { min-height: 46px; font-size: 12px }
+}
+
+@media (max-width: 380px) {
+  .pos-productos { gap: 8px }
+  .pos-productos button.producto-pos { padding: 9px }
+  .contenido-principal { padding-right: 10px; padding-left: 10px }
+}
