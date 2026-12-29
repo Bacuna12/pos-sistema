@@ -37,6 +37,23 @@ begin
   assert dif = 0, 'arqueo ' || dif;
 end $$;
 
+set constraints all immediate;  -- ejecuta los controles de cuadre diferidos
+
+-- Un asiento descuadrado debe rechazarse
+reset role;
+do $$
+declare n uuid; a bigint;
+begin
+  select id into n from public.negocios limit 1;
+  begin
+    insert into public.asientos (negocio_id, concepto) values (n, 'malo') returning id into a;
+    insert into public.partidas (negocio_id, asiento_id, cuenta, debito) values (n, a, '1105', 100);
+    raise exception 'aceptó un asiento descuadrado';
+  exception when others then assert sqlerrm like '%descuadrado', sqlerrm;
+  end;
+end $$;
+set local role authenticated;
+
 -- Otro usuario no ve nada del primer negocio
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 do $$ begin

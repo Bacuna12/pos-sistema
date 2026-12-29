@@ -174,7 +174,7 @@ create index on public.partidas (asiento_id);
 
 -- Ningún asiento puede quedar descuadrado
 create function privado.validar_cuadre() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if (select sum(debito) - sum(credito) from public.partidas where asiento_id = new.asiento_id) <> 0 then
     raise exception 'Asiento % descuadrado', new.asiento_id;
