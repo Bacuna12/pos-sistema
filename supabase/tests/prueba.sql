@@ -34,6 +34,7 @@ begin
     assert sqlerrm like 'El plan permite máximo 2 usuarios%', sqlerrm;
   end;
   insert into public.productos (negocio_id, codigo, nombre, precio) values (n, 'A1', 'Producto A', 11900) returning id into prod;
+  update public.productos set nombre = nombre where id = prod;
   insert into public.productos (negocio_id, codigo, nombre, precio) values (n, 'B2', 'Producto B', 5000);
   begin
     insert into public.productos (negocio_id, codigo, nombre, precio) values (n, 'C3', 'Producto C', 5000);

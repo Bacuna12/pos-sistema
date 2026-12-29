@@ -3,7 +3,7 @@
 POS multi-negocio con contabilidad por partida doble (Supabase + React + Cloudflare).
 
 ## Puesta en marcha
-1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql`, `007_integridad_pagos_y_cantidades.sql`, `008_correcciones_revision.sql` y `009_suscripciones_plataforma.sql`.
+1. Aplicar en orden todos los archivos de `supabase/migrations/`: `001_pos_base.sql`, `002_catalogo_producto.sql`, `003_facturas_pos.sql`, `004_configuracion.sql`, `005_logo_negocio.sql`, `006_medios_pago_colombia.sql`, `007_integridad_pagos_y_cantidades.sql`, `008_correcciones_revision.sql`, `009_suscripciones_plataforma.sql` y `010_corregir_trigger_suscripcion.sql`.
 2. En `web/`: copiar `.env.example` a `.env`, llenar la URL y la clave publicable (nunca la `service_role`).
 3. `npm install && npm run dev`
 
@@ -22,6 +22,8 @@ La migración `007_integridad_pagos_y_cantidades.sql` amplía los medios permiti
 La migración `008_correcciones_revision.sql` corrige la edición de ventas, evita que una invitación pendiente bloquee a quien ya tiene negocio, valida el efectivo contado al cerrar caja y permite borrar imágenes reemplazadas. Para una base que ya ejecutó hasta la 007, aplica únicamente la 008.
 
 La migración `009_suscripciones_plataforma.sql` crea el plan Básico (COP $50.000 al mes), los límites de sucursales, usuarios y productos, y una prueba de 7 días para negocios existentes y nuevos. Los pagos y renovaciones se registran manualmente desde el panel de administración de plataforma. Las cuentas vencidas o suspendidas conservan lectura y pueden cerrar una caja abierta, pero no iniciar operaciones ni modificar datos.
+
+La migración `010_corregir_trigger_suscripcion.sql` evita que el control de suscripción lea columnas de cierre de caja al escribir en otras tablas.
 
 Después de aplicar la 009, registra al administrador inicial desde el SQL Editor de Supabase con el correo de una cuenta ya creada en Auth; sustituye el marcador y no guardes el correo personal en este repositorio:
 
